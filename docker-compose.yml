@@ -1,0 +1,30 @@
+version: "3.9"
+services:
+  sshproxy:
+    build: .
+    container_name: sshproxy
+    env_file: .env
+    volumes:
+      - ~/.ssh/id_rsa:/root/.ssh/id_rsa:ro
+      - ./logs:/app/logs
+    networks:
+      - proxy_net
+    ports:
+      - "1080:1080"   # اضافه شد: پورت 1080 کانتینر روی میزبان مپ شد
+    restart: unless-stopped
+
+  app_test:
+    image: alpine:3.18
+    container_name: app_test
+    depends_on:
+      - sshproxy
+    networks:
+      - proxy_net
+    environment:
+      - ALL_PROXY=socks5h://sshproxy:1080
+    command: sh -c "apk add --no-cache curl && echo 'IP via proxy:' && curl -s ifconfig.me && tail -f /dev/null"
+
+networks:
+  proxy_net:
+    driver: bridge
+
